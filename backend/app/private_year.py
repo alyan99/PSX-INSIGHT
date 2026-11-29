@@ -14,7 +14,7 @@ from app.inventory import require_mode
 from app.private_prices import SOURCE, normalize
 
 
-def run():
+def run(*, incremental=False):
     settings = Settings()
     engine = make_engine()
     with engine.begin() as conn:
@@ -64,11 +64,24 @@ def run():
         ) != set(symbols):
             raise ValueError("Membership revision needs review")
     print(f"Verified {len(symbols)} companies for {day}", flush=True)
+    latest = {}
+    if incremental:
+        with engine.connect() as conn:
+            latest = dict(
+                conn.execute(
+                    text(
+                        "SELECT symbol,max(day) FROM daily_bar WHERE source=:src AND day<=:day GROUP BY symbol"
+                    ),
+                    dict(src=SOURCE, day=day),
+                ).all()
+            )
+        symbols.sort(key=lambda symbol: latest.get(symbol, start))
     for offset in range(0, len(symbols), 10):
         time.sleep(1.1)
         batch = symbols[offset : offset + 10]
+        window_start = max(start, min(latest.get(s, start) for s in batch) - timedelta(days=4))
         frame = pypsx.download(
-            batch, start=str(start), end=str(day), interval="1d", adjust_splits=False
+            batch, start=str(window_start), end=str(day), interval="1d", adjust_splits=False
         )
         if frame.empty:
             raise ValueError("Empty price response")
@@ -81,7 +94,7 @@ def run():
                 ),
                 dict(s=SOURCE),
             )
-            counts = ingest(conn, rid, rows, start, day, symbols=batch, source=SOURCE)
+            counts = ingest(conn, rid, rows, window_start, day, symbols=batch, source=SOURCE)
             conn.execute(
                 text("""UPDATE import_run SET finished_at=clock_timestamp(), outcome=:state,
                  inserted=:inserted, duplicates=:duplicates, rejected=:rejected WHERE id=:rid"""),
@@ -93,5 +106,5 @@ def run():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--private-storage-approved", required=True, action="store_true")
-    parser.parse_args()
-    run()
+    parser.add_argument("--incremental", action="store_true")
+    run(incremental=parser.parse_args().incremental)
