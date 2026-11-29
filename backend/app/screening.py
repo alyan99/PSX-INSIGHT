@@ -26,11 +26,27 @@ def candidates(conn, inputs, *, demo_day=date(2026, 3, 27), price_histories=None
         if mode == "demo"
         else datetime.now(UTC)
     )
-    evidence = members(conn, at)
+    day = at.astimezone(ZoneInfo("Asia/Karachi")).date()
+    source = SOURCE
+    if mode == "private":
+        from app.private_prices import SOURCE as private_source
+
+        source = private_source
+        # Research the latest stored session with its own roster, using evidence known now.
+        latest = conn.scalar(
+            text("""SELECT max(valid_from) FROM membership_snapshot
+            WHERE index_code='KSE-100' AND source=:source AND valid_from=valid_through
+            AND published_at<=:at AND valid_from<=:day"""),
+            dict(source=source, at=at, day=day),
+        )
+        if latest:
+            day = latest
+    evidence = members(conn, at, session_day=day)
     result = dict(
         mode=mode,
         index=evidence["index"],
         as_of=at,
+        session_day=day,
         timeframe=inputs.timeframe,
         fees=inputs.fees.model_dump(),
         candidates=[],
@@ -38,8 +54,8 @@ def candidates(conn, inputs, *, demo_day=date(2026, 3, 27), price_histories=None
     )
     if not evidence["symbols"]:
         return result
-    if mode == "private":
-        result["reason"] = "Authentic price provenance and freshness are awaiting verification."
+    if mode == "private" and not latest:
+        result["reason"] = "No dated pyPSX research session available."
         return result
     if inputs.shariah_only:
         allowed = conn.scalars(
@@ -47,7 +63,7 @@ def candidates(conn, inputs, *, demo_day=date(2026, 3, 27), price_histories=None
             WHERE symbol=ANY(:symbols) AND published_at<=:at AND verified_at<=:at
             AND :day BETWEEN valid_from AND valid_through
             GROUP BY symbol HAVING bool_and(classification='compliant')"""),
-            dict(symbols=evidence["symbols"], at=at, day=at.date()),
+            dict(symbols=evidence["symbols"], at=at, day=day),
         ).all()
         if not allowed:
             result["reason"] = (
@@ -66,28 +82,42 @@ def candidates(conn, inputs, *, demo_day=date(2026, 3, 27), price_histories=None
           coalesce(ir.finished_at,ir.started_at)<=:at AND r.symbol=b.symbol
           AND r.day=b.day AND r.reason='conflicting_observation')
         ORDER BY b.symbol,b.day DESC"""),
-        dict(symbols=evidence["symbols"], day=at.date(), at=at, source=SOURCE),
+        dict(symbols=evidence["symbols"], day=day, at=at, source=source),
     )
     histories = defaultdict(list)
     for row in rows:
         histories[row.symbol].append(row)
     filings, sectors = company_evidence(conn, at)
     news = news_at(conn, at)
-    result["method"] = "demo-momentum-v1"
+    result["method"] = "demo-momentum-v1" if mode == "demo" else "historical-momentum-v1"
+    result["price_source"] = source
     result["required_sessions"] = max(34, WINDOW[inputs.timeframe] + 1)
     reasons = defaultdict(int)
+    prior_sessions = {}
+    if mode == "private":
+        # Require continuity across all observed market sessions, including holiday weeks.
+        sessions = conn.scalars(
+            text(
+                "SELECT DISTINCT day FROM daily_bar WHERE source=:src AND day<=:day ORDER BY day"
+            ),
+            dict(src=source, day=day),
+        ).all()
+        prior_sessions = dict(zip(sessions[1:], sessions))
     for symbol in evidence["symbols"]:
         history = histories[symbol]
-        if not history or history[0].day != at.date() or history[0].volume <= 0:
+        if not history or history[0].day != day or history[0].volume <= 0:
             reasons["Missing current tradable bar"] += 1
             continue
         latest = history[0]
-        expected = at.date()
+        expected = day
         observations = []
         for row in history:
             if row.day != expected:
                 break
             observations.append(row)
+            if mode == "private":
+                expected = prior_sessions.get(row.day)
+                continue
             expected -= timedelta(days=1)
             while expected.weekday() >= 5:
                 expected -= timedelta(days=1)

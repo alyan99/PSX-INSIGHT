@@ -30,6 +30,24 @@ def sample():
     return 0 if dates == sorted(set(dates)) else 2
 
 
+def membership_sample():
+    import pypsx
+
+    day = "2026-11-06"
+    frame = pypsx.get_index_members("KSE100", date=day)
+    if not {"symbol", "date"}.issubset(frame.columns):
+        return 2
+    symbols = frame["symbol"]
+    valid = (
+        str(frame.attrs.get("meta", {}).get("as_of")) == day
+        and len(frame) == 100
+        and symbols.nunique() == 100
+        and symbols.str.fullmatch(r"[A-Z][A-Z0-9]{0,11}").all()
+        and frame["date"].astype(str).eq(day).all()
+    )
+    return 0 if valid else 2
+
+
 def probe():
     path = Path(__file__).resolve().parents[1] / ".env.private"
     values = {**dotenv_values(path), **os.environ}
@@ -54,7 +72,7 @@ def probe():
         print("Sample timed out.")
         return 1
     print(
-        "Received expected symbol and daily columns."
+        "Verified OGDC daily prices and the dated KSE-100 member sample."
         if result.returncode == 0
         else "Sample unavailable or unexpected schema."
     )
@@ -62,4 +80,4 @@ def probe():
 
 
 if __name__ == "__main__":
-    sys.exit(sample() if sys.argv[1:] == ["--sample"] else probe())
+    sys.exit((sample() or membership_sample()) if sys.argv[1:] == ["--sample"] else probe())

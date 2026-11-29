@@ -7,11 +7,15 @@ async function inventory() {
     return data?.mode === (process.env.DATA_MODE ?? "demo") ? data : null;
   } catch {return null;}
 }
-export default async function Inventory() {
+export default async function Inventory({searchParams}:{searchParams:Promise<{quote?:string}>}) {
   const data = await inventory();
+  const requested = data?.mode==="private" && (await searchParams).quote==="OGDC";
+  const quote = requested ? await fetch(new URL("/api/data/quote/OGDC",process.env.API_ORIGIN),{cache:"no-store",signal:AbortSignal.timeout(15000)}).then(r=>r.ok?r.json():null).catch(()=>null) : null;
   return <main><header>PSX Investment Insights</header><article>
     <Link href="/">Research workspace</Link><h1>Data inventory</h1>
     {data ? <><p className="notice">{data.mode==="demo" ? "Demo Data — Not Real Market Prices." : "Private research database"}</p>
+    {data.mode==="private" && <section><h2>Latest OGDC quote</h2><a href="/inventory?quote=OGDC">Fetch latest quote</a>
+    {requested && <p>{quote ? `PKR ${quote.price} · ${new Date(quote.timestamp).toLocaleString("en-GB",{timeZone:"Asia/Karachi"})} Pakistan time · ${quote.market_state}` : "Provider quote unavailable."}</p>}</section>}
     <section><h2>Daily observations</h2><dl>
     <div><dt>Source</dt><dd>{data.provider}</dd></div>
     <div><dt>Companies</dt><dd>{data.companies}</dd></div>

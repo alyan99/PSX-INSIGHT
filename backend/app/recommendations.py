@@ -47,7 +47,7 @@ def alternatives(screen, inputs, histories):
         candidate.update(
             rank=rank,
             history=history,
-            source="fictional-v1",
+            source=screen.get("price_source", "fictional-v1"),
             minimum_shares=inputs.minimum_shares,
             scenarios=scenarios(
                 history,

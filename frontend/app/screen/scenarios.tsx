@@ -12,7 +12,7 @@ export function PriceHistory({history,symbol}:{history:Point[];symbol:string}){
   const y=(v:number)=>high===low?50:94-88*(v-low)/(high-low);
   return <figure className="history">
     <figcaption><strong>Daily closing price</strong> · {history[0].day} to {history.at(-1)?.day}</figcaption>
-    <svg viewBox="0 0 400 100" role="img" aria-label={symbol+" fictional daily closes, range PKR "+cash(String(low))+" to "+cash(String(high))}>
+    <svg viewBox="0 0 400 100" role="img" aria-label={symbol+" daily closes, range PKR "+cash(String(low))+" to "+cash(String(high))}>
       <polyline fill="none" stroke="currentColor" strokeWidth="2" points={prices.map((v,i)=>x(i)+","+y(v)).join(" ")}/>
       <circle cx={x(selected)} cy={y(prices[selected])} r="4" fill="currentColor"/>
     </svg>

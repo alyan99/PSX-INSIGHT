@@ -16,11 +16,11 @@ def require_mode(conn):
     return expected
 
 
-def members(conn, as_of: datetime):
+def members(conn, as_of: datetime, *, session_day=None):
     mode = require_mode(conn)
     if as_of.tzinfo is None:
         raise ValueError("Explicit timezone required")
-    day = as_of.astimezone(ZoneInfo("Asia/Karachi")).date()
+    day = session_day or as_of.astimezone(ZoneInfo("Asia/Karachi")).date()
     index = INDEX if mode == "demo" else "KSE-100"
     snapshots = conn.execute(
         text("""SELECT id, decision.verified FROM membership_snapshot JOIN LATERAL
@@ -75,5 +75,12 @@ def status(conn):
         last_success=success,
         news="No provider approved",
         as_of=date.today(),
-        provider="Synthetic fixture" if mode == "demo" else "Authentic ingestion unverified",
+        provider=(
+            "Synthetic fixture"
+            if mode == "demo"
+            else ", ".join(
+                conn.scalars(text("SELECT DISTINCT source FROM daily_bar ORDER BY source"))
+            )
+            or "No prices imported"
+        ),
     )

@@ -6,7 +6,7 @@ import {PriceHistory,ScenarioTable,type Point,type Scenarios} from "./scenarios"
 type Order={gross:string;brokerage:string;fixed:string;other:string;total:string};
 type Candidate={rank:number;minimum_shares:number;source:string;history:Point[];scenarios:Scenarios;day:string;symbol:string;name:string;price:string;minimum_cost:string;max_shares:number;
   maximum_order:Order;minimum_order:Order;remaining:string;signals:Signals;sector:string|null;fundamentals:Filing[];news:News[]};
-type Result={eligible_count:number;shared_sectors:{sector:string;symbols:string[]}[];unknown_sectors:string[];timeframe:string;index:string;as_of:string;reason:string|null;required_sessions?:number;candidates:Candidate[]};
+type Result={method?:string;session_day?:string;eligible_count:number;shared_sectors:{sector:string;symbols:string[]}[];unknown_sectors:string[];timeframe:string;index:string;as_of:string;reason:string|null;required_sessions?:number;candidates:Candidate[]};
 const horizons=["1 week","1 month","3 months","6 months","1 year"];
 const charges=[["brokerage_pct","Brokerage (%)","0.15"],["minimum_brokerage","Minimum brokerage (PKR)","5.00"],
   ["fixed_charge","Fixed charge (PKR)","0.00"],["other_pct","Other charges (%)","0.00"]];
@@ -62,8 +62,8 @@ export default function ScreenForm(){
       <button type="submit">{busy?"Checking…":"Find affordable companies"}</button>
     </fieldset></form>
     {error && <p role="alert">{error}</p>}
-    {result && <section id="results">{detail && <><a href="#results">Back to all alternatives</a><h2>{detail.name} · {detail.symbol}</h2></>}<h2 hidden={!!detail} role="status">{result.candidates.length} affordable {result.candidates.length===1 ? "alternative" : "alternatives"}</h2>
-    <p>{result.index} · {result.as_of.slice(0,10)} · {result.timeframe}</p>
+    {result && <section id="results">{detail && <><a href="#results">Back to all alternatives</a><h2>{detail.name} · {detail.symbol}</h2></>}<h2 hidden={!!detail} role="status">{result.reason && !result.candidates.length && !result.reason.startsWith("Minimum order exceeds budget") ? "No verified matches for this screen" : `${result.candidates.length} affordable ${result.candidates.length===1 ? "alternative" : "alternatives"}`}</h2>
+    <p>{result.index} · Research session {result.session_day ?? result.as_of.slice(0,10)} · {result.timeframe}</p>
     {result.reason ? <p>{result.reason}{result.reason.includes("Insufficient") ? ". Required daily observations: "+result.required_sessions : ""}</p> : <><p>Showing {result.candidates.length} of {result.eligible_count} eligible companies by trailing return. Each alternative uses the full budget. Ties use symbol order.</p>
     {result.shared_sectors.map(g=><p className="sector-note" key={g.sector}><strong>Shared sector: {g.sector}.</strong> {g.symbols.join(", ")} may respond similarly to regulation, commodity prices or economic conditions.</p>)}
     {result.unknown_sectors.length>0 && <p>Unknown sector: {result.unknown_sectors.join(", ")}.</p>}
@@ -74,6 +74,6 @@ export default function ScreenForm(){
     <PriceHistory history={c.history} symbol={c.symbol}/>
     <ScenarioTable data={c.scenarios} shares={c.max_shares}/>
     <p>Calibrated probability and validated forecast unavailable. Dividend and announcement coverage unavailable.</p><Analysis s={c.signals} sector={c.sector} filings={c.fundamentals} news={c.news}/><h3>Requested minimum</h3><Breakdown order={c.minimum_order}/>
-    <h3>Maximum purchase</h3><Breakdown order={c.maximum_order}/><p>Cash remaining {format(c.remaining)}</p><small>Ranking: demo-momentum-v1 · Scenarios: historical-deciles-v1</small></details>)}</>}</section>}
+    <h3>Maximum purchase</h3><Breakdown order={c.maximum_order}/><p>Cash remaining {format(c.remaining)}</p><small>Ranking: {result.method} · Scenarios: historical-deciles-v1</small></details>)}</>}</section>}
   </>;
 }
