@@ -26,5 +26,5 @@ def test_readiness_requires_expected_revision(monkeypatch):
         scalar = engine.connect.return_value.__enter__.return_value.scalar
         scalar.return_value = "unknown"
         assert client.get("/health/ready").status_code == 503
-        scalar.return_value = "0005_models"
+        scalar.return_value = "0006_classifications"
         assert client.get("/health/ready").json() == {"status": "ready"}

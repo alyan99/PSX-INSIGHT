@@ -48,7 +48,7 @@ def ready(response: Response):
                 ),
                 {"mode": Settings().data_mode},
             )
-        if revision == "0005_models":
+        if revision == "0006_classifications":
             return {"status": "ready"}
     except SQLAlchemyError:
         logging.getLogger("uvicorn.error").warning('{"event":"database_readiness_failed"}')

@@ -1,4 +1,4 @@
-"""Transactional daily imports. Only the fictional source is enabled."""
+"""Transactional daily imports. Demo fixture and shared validation/storage routines."""
 
 from collections import defaultdict
 from datetime import date, timedelta
@@ -35,8 +35,8 @@ def fixture(start, end):
             )
 
 
-def reason(row, today):
-    if row.get("symbol") not in SYMBOLS or row.get("source") != SOURCE:
+def reason(row, today, symbols=SYMBOLS, source=SOURCE):
+    if row.get("symbol") not in symbols or row.get("source") != source:
         return "unknown_symbol_or_source"
     if type(row.get("day")) is not date or row["day"] > today:
         return "invalid_trading_date"
@@ -77,12 +77,12 @@ def bootstrap(conn):
     )
 
 
-def ingest(conn, run_id, rows, start, end):
+def ingest(conn, run_id, rows, start, end, *, symbols=SYMBOLS, source=SOURCE):
     existing = {
         (r.symbol, r.day): tuple(r[2:])
         for r in conn.execute(
             text(
-                "SELECT symbol,day,o,h,l,c,volume FROM daily_bar WHERE day BETWEEN :start AND :end"
+                "SELECT symbol,day,o,h,l,c,volume,source,currency FROM daily_bar WHERE day BETWEEN :start AND :end"
             ),
             dict(start=start, end=end),
         )
@@ -96,20 +96,23 @@ def ingest(conn, run_id, rows, start, end):
         rejects.append(
             dict(
                 run=run_id,
-                symbol=row.get("symbol") if row.get("symbol") in SYMBOLS else None,
+                symbol=row.get("symbol") if row.get("symbol") in symbols else None,
                 day=row.get("day") if type(row.get("day")) is date else None,
                 reason=why,
             )
         )
 
     for row in rows:
-        why = reason(row, date.today())
+        why = reason(row, date.today(), symbols, source)
         if why or not start <= row["day"] <= end:
             reject(row, why or "outside_window")
             continue
         groups[row["symbol"], row["day"]].append(row)
     for key, items in groups.items():
-        values = {tuple(r[k] for k in ("o", "h", "l", "c", "volume")) for r in items}
+        values = {
+            tuple(r[k] for k in ("o", "h", "l", "c", "volume", "source", "currency"))
+            for r in items
+        }
         if len(values) > 1 or (key in existing and existing[key] not in values):
             for r in items:
                 reject(r, "conflicting_observation")

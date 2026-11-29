@@ -42,8 +42,19 @@ def candidates(conn, inputs, *, demo_day=date(2026, 3, 27), price_histories=None
         result["reason"] = "Authentic price provenance and freshness are awaiting verification."
         return result
     if inputs.shariah_only:
-        result["reason"] = "Verified classifications are unavailable for the selected filters."
-        return result
+        allowed = conn.scalars(
+            text("""SELECT symbol FROM shariah_evidence
+            WHERE symbol=ANY(:symbols) AND published_at<=:at AND verified_at<=:at
+            AND :day BETWEEN valid_from AND valid_through
+            GROUP BY symbol HAVING bool_and(classification='compliant')"""),
+            dict(symbols=evidence["symbols"], at=at, day=at.date()),
+        ).all()
+        if not allowed:
+            result["reason"] = (
+                "Verified classifications are unavailable for the selected filters."
+            )
+            return result
+        evidence["symbols"] = allowed
     rows = conn.execute(
         text("""SELECT b.symbol, company.name, b.c, b.day, b.volume FROM daily_bar b
         JOIN company ON company.symbol=b.symbol

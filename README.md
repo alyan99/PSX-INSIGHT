@@ -70,3 +70,5 @@ A migrated database produces HTTP 200 with status ready. A connection failure or
 [Phase 5 model evaluation, prediction API and Windows commands](docs/phases/05-models.md)
 
 [Phase 6 ranked alternatives, fee-adjusted scenarios and verification](docs/phases/06-recommendations.md)
+
+[Phases 1–6 audit and private daily importer instructions](docs/phases/01-06-audit.md)
