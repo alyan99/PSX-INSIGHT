@@ -1,0 +1,33 @@
+@import "tailwindcss";
+:root {color-scheme: light dark; font-family: Inter, system-ui, sans-serif; background:light-dark(#f4f8f6,#101a17); color:light-dark(#183529,#ebf6ee)}
+header {background:#104836;color:white;padding:1.2rem max(6vw,1rem);font-weight:700}
+article {max-width:60rem;margin:4rem auto;padding:0 1.5rem}
+.notice {color:light-dark(#25604c,#93dcbc);font-weight:600}
+h1 {font-size:clamp(2.6rem,6vw,4.6rem);letter-spacing:-.05em;line-height:1.1;margin:1rem 0}
+section {margin-top:3rem;padding:1.5rem;border:1px solid #789988;border-radius:.7rem}
+h2 {font-size:1.4rem;font-weight:600}
+dl div {display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #789988;padding:1rem 0}
+button {cursor:pointer;display:inline-block;margin-top:1rem;text-decoration:underline;text-underline-offset:.25rem}
+
+.screen-form {border-block:1px solid #789988;padding:1.5rem 0;margin-top:2rem}
+.screen-form legend,.screen-form h2 {font-size:1.25rem;font-weight:bold;margin-top:1.5rem}
+.fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem;margin:1rem 0}
+.fields label {display:grid;gap:.4rem}
+.fields input,.fields select {background:Canvas;color:CanvasText;border:1px solid #789988;border-radius:.4rem;padding:.6rem}
+.screen-form button {display:block;background:#104836;color:white;border-radius:.4rem;padding:.7rem 1rem;text-decoration:none}
+.screen-form p {margin:.7rem 0}
+details {border-top:1px solid #789988;padding:.8rem 0}
+summary {cursor:pointer;font-weight:600}
+details h3 {font-weight:bold;margin-top:1rem}
+article a {text-decoration:underline;text-underline-offset:.2rem}
+.alternative {margin:1rem 0;padding:1rem;border:1px solid #789988;border-radius:.6rem}
+.alternative p,.scenario p {margin:.6rem 0}
+.sector-note {border-inline-start:4px solid #a87124;padding:.6rem 1rem;margin:.8rem 0}
+.history {max-width:38rem;margin:1rem 0}
+.history svg {display:block;width:100%;max-height:10rem}
+.history input {vertical-align:middle;margin-inline:.5rem}
+.history output {display:block}
+.table-scroll {overflow-x:auto}
+.scenario table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.scenario th,.scenario td {padding:.4rem;text-align:right;border-bottom:1px solid #789988}
+.scenario th:first-child {text-align:left}
