@@ -1,6 +1,6 @@
 # PSX Investment Insights
 
-Local PSX research dashboard with a reproducible fictional market and an isolated private database. The [Phase 2 runbook](docs/phases/02-data.md) covers data seeding, dated membership, the inventory API, provider verification and the news proposal. The authentic sample awaits local provider credentials.
+Local PSX research dashboard with a reproducible fictional market and an isolated private database. The [Phase 2 runbook](docs/phases/02-data.md) covers data seeding, dated membership, the inventory API, provider verification and the news proposal. The private dashboard uses authenticated pyPSX daily prices and dated KSE-100 membership. Its inventory page can also request a timestamped OGDC quote. The local weekday refresh runs at 19:00 Pakistan time. On this machine, run `scripts/verify.ps1 -Mode private` to check the connected dashboard. The setup commands below describe the demo environment.
 
 ## First setup in PowerShell
 
