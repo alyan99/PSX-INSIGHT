@@ -1,5 +1,12 @@
 import {useState} from "react";
 
+const dateOptions = {day:"numeric",month:"short",timeZone:"UTC"} as const;
+const axisDate = new Intl.DateTimeFormat("en-GB",dateOptions);
+const fullDate = new Intl.DateTimeFormat("en-GB",{...dateOptions,year:"numeric"});
+export function tradingDate(day:string, compact=false){
+  return (compact ? axisDate : fullDate).format(new Date(day+"T00:00:00Z"));
+}
+
 export type Point = {day:string; close:string};
 export type Scenarios = {windows:number;cases:{label:string;exit_price:string;exit_fees:string;profit_loss:string;net_return:string}[]};
 const cash=(value:string)=>Number(value).toLocaleString("en-PK",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -23,16 +30,16 @@ export function PriceHistory({history,symbol}:{history:Point[];symbol:string}){
     const index=Math.round((local.x-left)/(right-left)*(history.length-1));
     setSelected(Math.max(0,Math.min(history.length-1,index)));
   }
-  const reading=history[selected].day+" · PKR "+cash(history[selected].close);
+  const reading=tradingDate(history[selected].day)+" · PKR "+cash(history[selected].close);
   return <figure className="history">
-    <figcaption><strong>Daily closing price</strong> · {history[0].day} to {history.at(-1)?.day}</figcaption>
+    <figcaption><strong>Daily closing price</strong> · {tradingDate(history[0].day)} to {tradingDate(history[history.length-1].day)}</figcaption>
     <svg viewBox="0 0 400 174" role="img" onPointerDown={inspect} onPointerMove={inspect}
       aria-label={symbol+" daily closes, range PKR "+cash(String(low))+" to "+cash(String(high))}>
       <g fill="currentColor" fontSize="11">
         <text x={left-7} y="15" textAnchor="end">PKR</text>
         {ticks.map(v=><g key={v}><line x1={left} x2={right} y1={y(v)} y2={y(v)} stroke="currentColor" opacity=".25"/>
           <text x={left-7} y={y(v)} dominantBaseline="middle" textAnchor="end">{cash(String(v))}</text></g>)}
-        {dates.map(i=><text key={i} x={x(i)} y="168" textAnchor={i===0?"start":i===history.length-1?"end":"middle"}>{history[i].day.slice(5)}</text>)}
+        {dates.map(i=><text key={i} x={x(i)} y="168" textAnchor={i===0?"start":i===history.length-1?"end":"middle"}>{tradingDate(history[i].day,true)}</text>)}
       </g>
       <polyline fill="none" stroke="currentColor" strokeWidth="2" points={prices.map((v,i)=>x(i)+","+y(v)).join(" ")}/>
       <line x1={x(selected)} x2={x(selected)} y1={top} y2={bottom} stroke="currentColor" strokeDasharray="3 3" opacity=".65"/>
@@ -40,7 +47,7 @@ export function PriceHistory({history,symbol}:{history:Point[];symbol:string}){
       <text x={right} y="15" textAnchor="end" fill="currentColor" fontSize="12">{reading}</text>
     </svg>
     <label>Inspect trading date <input type="range" min="0" max={history.length-1} value={selected} aria-valuetext={reading} onChange={e=>setSelected(Number(e.target.value))}/></label>
-    <output>{history[selected].day} · PKR {cash(history[selected].close)}</output>
+    <output>Selected close · {reading}</output>
   </figure>;
 }
 

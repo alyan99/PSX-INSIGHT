@@ -63,7 +63,7 @@ test("five alternatives show round-trip outcomes and sector evidence",async({pag
   const slider=page.getByRole("slider");
   await slider.focus();
   await slider.press("Home");
-  await expect(page.locator("output")).toContainText("2026-01-05");
+  await expect(page.locator("output")).toContainText("5 Jan 2026");
   await page.getByRole("link",{name:"Back to all alternatives"}).click();
   await expect(page.getByRole("status")).toHaveText("5 affordable alternatives");
 });

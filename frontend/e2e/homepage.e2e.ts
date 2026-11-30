@@ -19,7 +19,7 @@ test("homepage screens a budget and switches stored price history",async({page})
   await slider.focus();
   await slider.press("End");
   await expect(slider).toHaveValue("59");
-  await expect(slider).toHaveAttribute("aria-valuetext",/2026-03-27 · PKR [\d,]+\.\d{2}/);
+  await expect(slider).toHaveAttribute("aria-valuetext",/27 Mar 2026 · PKR [\d,]+\.\d{2}/);
 });
 
 
