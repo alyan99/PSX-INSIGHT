@@ -80,5 +80,6 @@ dd{text-align:right;overflow-wrap:anywhere}
 .chart-controls select{max-width:100%;border:1px solid #789988;border-radius:.4rem;padding:.3rem;background:Canvas;color:CanvasText}
 .market-price{font-size:clamp(1.8rem,3vw,2.7rem);font-weight:600;letter-spacing:-.04em}
 .market-panel .history{color:light-dark(#15583e,#a4e6bf)}
-.market-panel .history svg{background:repeating-linear-gradient(to top,transparent 0 24%,light-dark(#d4e1da,#344d41) 25%);margin-block:.8rem}
+.history svg{height:auto;max-height:none;touch-action:pan-y;cursor:crosshair;font-variant-numeric:tabular-nums}
+.market-panel .history svg{margin-block:.8rem}
 @media(max-width:48rem){.work-grid{grid-template-columns:minmax(0,1fr)}.work-grid>#results{order:0}}
