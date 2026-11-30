@@ -66,3 +66,19 @@ dd{text-align:right;overflow-wrap:anywhere}
   dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .table-scroll table{min-width:32rem}
 }
+.home{max-width:74rem}
+.home h1{font-family:Georgia,serif;font-weight:500;letter-spacing:-.055em}
+.work-grid{display:grid;grid-template-columns:minmax(16rem,.8fr) minmax(0,1.4fr);gap:1.25rem;align-items:start}
+.work-grid>.screen-form,.market-panel{margin:0;padding:clamp(1rem,2.5vw,2rem);border:1px solid #789988;border-radius:1rem}
+.work-grid>.screen-form{background:#103e32;color:#fff}
+.work-grid .fields{grid-template-columns:1fr}
+.work-grid .screen-form button{background:#d7f1bf;color:#123a29;font-weight:700}
+.work-grid .screen-form legend{margin:0;font-size:1.5rem}
+.work-grid>#results,.work-grid>[role]{grid-column:1/-1;order:3}
+.chart-controls,.home-links{display:flex;flex-wrap:wrap;gap:1rem;margin-block:1rem}
+.chart-controls label{display:grid;gap:.25rem;min-width:0}
+.chart-controls select{max-width:100%;border:1px solid #789988;border-radius:.4rem;padding:.3rem;background:Canvas;color:CanvasText}
+.market-price{font-size:clamp(1.8rem,3vw,2.7rem);font-weight:600;letter-spacing:-.04em}
+.market-panel .history{color:light-dark(#15583e,#a4e6bf)}
+.market-panel .history svg{background:repeating-linear-gradient(to top,transparent 0 24%,light-dark(#d4e1da,#344d41) 25%);margin-block:.8rem}
+@media(max-width:48rem){.work-grid{grid-template-columns:minmax(0,1fr)}.work-grid>#results{order:0}}

@@ -44,3 +44,44 @@ def latest_quote(request: Request):
         return JSONResponse(quote(), headers={"Cache-Control": "no-store"})
     except (ValueError, AttributeError, subprocess.SubprocessError):
         raise HTTPException(503, "Provider quote unavailable") from None
+
+
+@router.get("/closes")
+def closing_history(request: Request, symbol: str | None = None):
+    from sqlalchemy import text
+
+    from app.inventory import SOURCE, require_mode
+    from app.private_prices import SOURCE as private_source
+
+    try:
+        with request.app.state.engine.connect() as conn:
+            mode = require_mode(conn)
+            src = private_source if mode == "private" else SOURCE
+            companies = (
+                conn.execute(
+                    text("""SELECT symbol,name FROM company c
+                WHERE EXISTS (SELECT 1 FROM daily_bar b WHERE b.symbol=c.symbol AND b.source=:src)
+                ORDER BY symbol"""),
+                    dict(src=src),
+                )
+                .mappings()
+                .all()
+            )
+            selected = symbol or ("OGDC" if mode == "private" else "DEMO001")
+            history = (
+                conn.execute(
+                    text("""SELECT day,c::text AS close FROM daily_bar b
+                WHERE symbol=:symbol AND source=:src AND currency='PKR' AND c>0
+                AND NOT EXISTS (SELECT 1 FROM rejected_bar r WHERE r.symbol=b.symbol AND
+                    r.day=b.day AND r.reason='conflicting_observation')
+                ORDER BY day DESC LIMIT 63"""),
+                    dict(src=src, symbol=selected),
+                )
+                .mappings()
+                .all()
+            )
+            return dict(
+                mode=mode, companies=companies, symbol=selected, history=list(reversed(history))
+            )
+    except (SQLAlchemyError, ValueError):
+        raise HTTPException(503, "Closing history unavailable") from None
