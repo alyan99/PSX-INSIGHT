@@ -83,3 +83,5 @@ dd{text-align:right;overflow-wrap:anywhere}
 .history svg{height:auto;max-height:none;touch-action:pan-y;cursor:crosshair;font-variant-numeric:tabular-nums}
 .market-panel .history svg{margin-block:.8rem}
 @media(max-width:48rem){.work-grid{grid-template-columns:minmax(0,1fr)}.work-grid>#results{order:0}}
+
+.period-estimate{display:block;margin-top:.35rem;font-variant-numeric:tabular-nums}

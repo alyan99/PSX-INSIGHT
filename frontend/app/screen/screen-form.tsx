@@ -12,6 +12,11 @@ const charges=[["brokerage_pct","Brokerage (%)","0.15"],["minimum_brokerage","Mi
   ["fixed_charge","Fixed charge (PKR)","0.00"],["other_pct","Other charges (%)","0.00"]];
 const format=(value:string)=>Number(value).toLocaleString("en-PK",{minimumFractionDigits:2,maximumFractionDigits:2});
 
+function PeriodEstimate({scenarios,timeframe}:{scenarios:Scenarios;timeframe:string}){
+  const base=scenarios.cases.find(item=>item.label==="Base");
+  return <span className="period-estimate">{timeframe} historical estimate: {base ? "PKR "+format(base.exit_price)+" per share" : "Insufficient price history"}</span>;
+}
+
 function Breakdown({order}:{order:Order}){
   return <dl>{([["Share value",order.gross],["Brokerage",order.brokerage],["Fixed charge",order.fixed],
     ["Other charges",order.other],["Total",order.total]]).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{format(value)}</dd></div>)}</dl>;
@@ -70,12 +75,13 @@ export default function ScreenForm({quick=false}:{quick?:boolean}){
     {result.reason ? <p>{result.reason}{result.reason.includes("Insufficient") ? ". Required daily observations: "+result.required_sessions : ""}</p> : <><p>Showing {result.candidates.length} of {result.eligible_count} eligible companies by trailing return. Each alternative uses the full budget. Ties use symbol order.</p>
     {result.shared_sectors.map(g=><p className="sector-note" key={g.sector}><strong>Shared sector: {g.sector}.</strong> {g.symbols.join(", ")} may respond similarly to regulation, commodity prices or economic conditions.</p>)}
     {result.unknown_sectors.length>0 && <p>Unknown sector: {result.unknown_sectors.join(", ")}.</p>}
-    {(detail ? [detail] : result.candidates).map(c=><details open={detail ? true : undefined} className="alternative" key={(detail ? "detail-" : "card-")+c.symbol}><summary><strong>#{c.rank} {c.symbol} · {c.name}</strong> · PKR {format(c.price)} per share (close {c.day}) · {c.sector ?? "Unknown sector"} · {pct(c.signals.historical_return)} historical return · {c.signals.risk} risk · up to {c.max_shares.toLocaleString()} shares</summary>
+    {(detail ? [detail] : result.candidates).map(c=><details open={detail ? true : undefined} className="alternative" key={(detail ? "detail-" : "card-")+c.symbol}><summary><strong>#{c.rank} {c.symbol} · {c.name}</strong> · PKR {format(c.price)} per share (close {c.day}) · {c.sector ?? "Unknown sector"} · {pct(c.signals.historical_return)} historical return · {c.signals.risk} risk · up to {c.max_shares.toLocaleString()} shares<PeriodEstimate scenarios={c.scenarios} timeframe={result.timeframe}/></summary>
     {!detail && <a href={"#company-"+c.symbol}>Open company detail</a>}
     <p>Rank {c.rank} by {result.timeframe} historical return ({pct(c.signals.historical_return)}). The requested {c.minimum_shares} shares cost PKR {format(c.minimum_cost)} including fees and fit your budget.</p>
     <p>Closing price PKR {format(c.price)} · trading date {c.day} · {c.source}</p>
     <PriceHistory history={c.history} symbol={c.symbol}/>
     <ScenarioTable data={c.scenarios} shares={c.max_shares}/>
+    <p>The base estimate applies the median historical return over the selected timeframe to the closing price.</p>
     <p>Calibrated probability and validated forecast unavailable. Dividend and announcement coverage unavailable.</p><Analysis s={c.signals} sector={c.sector} filings={c.fundamentals} news={c.news}/><h3>Requested minimum</h3><Breakdown order={c.minimum_order}/>
     <h3>Maximum purchase</h3><Breakdown order={c.maximum_order}/><p>Cash remaining {format(c.remaining)}</p><small>Ranking: {result.method} · Scenarios: historical-deciles-v1</small></details>)}</>}</section>}
   </>;
