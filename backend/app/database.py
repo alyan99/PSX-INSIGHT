@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import URL, create_engine
+from sqlalchemy import URL, create_engine, event
 
 
 class Settings(BaseSettings):
@@ -33,12 +33,19 @@ def make_engine():
         port=settings.postgres_port,
         database=settings.postgres_db,
     )
-    return create_engine(
+    neon_pool = settings.postgres_host.endswith(".neon.tech") and settings.postgres_host.split(".")[0].endswith("-pooler")
+    engine = create_engine(
         url,
         connect_args={
             **({"sslmode": settings.postgres_sslmode} if settings.postgres_sslmode else {}),
             "connect_timeout": 3,
-            "options": "-c statement_timeout=3000 -c timezone=UTC",
+            **({} if neon_pool else {"options": "-c statement_timeout=3000 -c timezone=UTC"}),
         },
         pool_timeout=3,
     )
+    if neon_pool:
+        @event.listens_for(engine, "begin")
+        def configure_transaction(connection):
+            connection.exec_driver_sql("SET LOCAL statement_timeout = '3s'")
+            connection.exec_driver_sql("SET LOCAL TIME ZONE 'UTC'")
+    return engine
