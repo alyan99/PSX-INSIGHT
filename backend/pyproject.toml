@@ -1,3 +1,16 @@
+[project]
+name = "psx-insight-api"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi==0.165.0",
+    "pydantic-settings==2.16.3",
+    "SQLAlchemy==2.1.9",
+    "psycopg[binary]==3.3.9",
+    "pypsx==2.8.3",
+    "alembic==1.20.1",
+]
+
 [tool.ruff]
 target-version = "py312"
 line-length = 96
