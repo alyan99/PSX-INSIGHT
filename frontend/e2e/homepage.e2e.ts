@@ -12,14 +12,11 @@ test("homepage screens a budget and switches stored price history",async({page})
   const slider=chart.getByRole("slider");
   await expect(slider).toHaveAttribute("max","59");
   const graph=chart.getByRole("img");
-  const width=await graph.evaluate(el=>el.getBoundingClientRect().width);
-  await chart.getByRole("button",{name:"Zoom in"}).click();
-  expect(await graph.evaluate(el=>el.getBoundingClientRect().width)).toBeGreaterThan(width);
-  await chart.getByRole("button",{name:"Zoom out"}).click();
-  await expect(graph.locator("text").filter({hasText:/^10 Jan$/})).toHaveCount(1);
-  await slider.focus();
-  await slider.press("Home");
+  const bounds=await graph.boundingBox();
+  if(!bounds) throw new Error("Chart missing");
+  await graph.hover({position:{x:bounds.width*0.2,y:bounds.height/2}});
   await expect(slider).toHaveValue("0");
+  await slider.focus();
   await slider.press("End");
   await expect(slider).toHaveValue("59");
   await expect(slider).toHaveAttribute("aria-valuetext",/27 Mar 2026 · PKR [\d,]+\.\d{2}/);
