@@ -13,6 +13,8 @@ class Settings(BaseSettings):
         / (".env.private" if os.getenv("DATA_MODE") == "private" else ".env")
     )
     postgres_password: SecretStr
+    postgres_host: str = "127.0.0.1"
+    postgres_sslmode: Literal["require", "verify-ca", "verify-full"] | None = None
     postgres_port: int = 55432
     data_mode: Literal["demo", "private"] = "demo"
     postgres_db: str = "insights"
@@ -27,13 +29,14 @@ def make_engine():
         "postgresql+psycopg",
         username=settings.postgres_user,
         password=settings.postgres_password.get_secret_value(),
-        host="127.0.0.1",
+        host=settings.postgres_host,
         port=settings.postgres_port,
         database=settings.postgres_db,
     )
     return create_engine(
         url,
         connect_args={
+            **({"sslmode": settings.postgres_sslmode} if settings.postgres_sslmode else {}),
             "connect_timeout": 3,
             "options": "-c statement_timeout=3000 -c timezone=UTC",
         },
