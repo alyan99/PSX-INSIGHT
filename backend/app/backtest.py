@@ -8,8 +8,8 @@ from sqlalchemy import text
 from app.affordability import Screen, affordable, purchase
 from app.database import make_engine
 from app.ingest import END, START
-from app.inventory import SOURCE, members, require_mode
-from app.modeling import cutoff, dataset, digest, session_after
+from app.inventory import SOURCE, require_mode
+from app.modeling import dataset, digest, session_after
 
 
 def simulate(conn):
@@ -29,20 +29,39 @@ def simulate(conn):
             dict(src=SOURCE, start=START, end=END),
         )
     }
+    decisions = []
+    day = session_after(START, 5)
+    while session_after(day, 5) <= END:
+        signals = [r for r in history if r["day"] == day]
+        ranked = sorted(signals, key=lambda r: (-r["x"][1], r["symbol"]))
+        exit_day = session_after(day, 5)
+        decisions.append((day, session_after(day, 1), exit_day, [r["symbol"] for r in ranked]))
+        day = exit_day
+    return execute(prices, decisions, "demo")
+
+
+def execute(prices, decisions, mode):
     cash = Decimal("10000")
     peak = cash
     drawdown = Decimal(0)
     periods = []
-    day = session_after(START, 5)
-    while session_after(day, 5) <= END:
-        entry, exit_day = session_after(day, 1), session_after(day, 5)
-        # Rank only features known by decision time. Future labels never select a company.
-        universe = members(conn, cutoff(day))["symbols"]
-        signals = [r for r in history if r["day"] == day and r["symbol"] in universe]
-        signals.sort(key=lambda r: (-r["x"][1], r["symbol"]))
-        selected = signals[0]["symbol"] if signals else None
+    for day, entry, exit_day, ranked in decisions:
+        selected = ranked[0] if ranked else None
         record = dict(decision=day, entry=entry, exit=exit_day, symbol=selected)
         first, last = prices.get((selected, entry)), prices.get((selected, exit_day))
+        # Compare forecasts with subsequent outcomes only after the ranking is fixed.
+        outcomes = {}
+        for symbol in ranked:
+            start_bar = prices.get((symbol, entry))
+            end_bar = prices.get((symbol, exit_day))
+            if start_bar and end_bar and start_bar.volume > 0 and end_bar.volume > 0:
+                outcomes[symbol] = end_bar.c / start_bar.o - 1
+        record["rank_sample"] = len(outcomes)
+        record["selected_realized_rank"] = (
+            1 + sum(value > outcomes[selected] for value in outcomes.values())
+            if selected in outcomes
+            else None
+        )
         if first is None or first.volume <= 0:
             record["status"] = "No executable entry"
         else:
@@ -69,10 +88,9 @@ def simulate(conn):
                     drawdown = max(drawdown, 1 - cash / peak)
                     record.update(status="Closed", shares=qty, equity=cash)
         periods.append(record)
-        day = exit_day
     complete = all(not p["status"].startswith("Execution unavailable") for p in periods)
     report = dict(
-        mode="demo",
+        mode=mode,
         strategy="weekly-momentum-v1",
         initial_cash=10000,
         periods=periods,

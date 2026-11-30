@@ -9,6 +9,7 @@ export default async function Dashboard() {
       <p className="notice">{process.env.DATA_MODE === "private" ? "Private research database" : "Demo Data — Not Real Market Prices."}</p>
       <h1>Research workspace</h1>
       <p><Link href="/screen">Screen affordable companies</Link></p>
+      <p><Link href="/performance">View strategy performance</Link></p>
       <p><Link href="/inventory">View data inventory</Link></p>
       <section><h2>Service health</h2><dl>
         <div><dt>Research API</dt><dd>{live ? "Online" : "Unavailable"}</dd></div>

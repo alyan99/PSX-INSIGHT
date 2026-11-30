@@ -14,7 +14,7 @@ from app.inventory import require_mode
 from app.private_prices import SOURCE, normalize
 
 
-def run(*, incremental=False):
+def private_engine():
     settings = Settings()
     engine = make_engine()
     with engine.begin() as conn:
@@ -22,11 +22,15 @@ def run(*, incremental=False):
             raise ValueError("Requires private database")
     for key in ("pypsx_api_key_id", "pypsx_api_secret_key"):
         os.environ[key.upper()] = getattr(settings, key).get_secret_value()
-    roster = pypsx.get_index_members("KSE100")
+    return engine
+
+
+def store_roster(engine, roster, expected=None):
     day = date.fromisoformat(str(roster.attrs["meta"]["as_of"]))
     symbols = roster["symbol"].tolist()
     if (
-        day > date.today()
+        (expected is not None and expected != day)
+        or day > date.today()
         or len(symbols) != 100
         or len(set(symbols)) != 100
         or not roster["symbol"].str.fullmatch(r"[A-Z][A-Z0-9]{0,11}", na=False).all()
@@ -34,7 +38,6 @@ def run(*, incremental=False):
     ):
         raise ValueError("Unexpected membership snapshot")
     snapshot = f"pypsx-KSE100-{day}"
-    start = day - timedelta(days=364)
     with engine.begin() as conn:
         conn.execute(text("SELECT pg_advisory_xact_lock(7052202)"))
         conn.execute(
@@ -64,6 +67,10 @@ def run(*, incremental=False):
         ) != set(symbols):
             raise ValueError("Membership revision needs review")
     print(f"Verified {len(symbols)} companies for {day}", flush=True)
+    return day, symbols
+
+
+def import_prices(engine, symbols, start, day, incremental=False):
     latest = {}
     if incremental:
         with engine.connect() as conn:
@@ -103,8 +110,51 @@ def run(*, incremental=False):
         print(offset + 10, counts, flush=True)
 
 
+def run(*, incremental=False):
+    engine = private_engine()
+    day, symbols = store_roster(engine, pypsx.get_index_members("KSE100"))
+    import_prices(engine, symbols, day - timedelta(days=364), day, incremental)
+
+
+def backfill():
+    engine = private_engine()
+    with engine.connect() as conn:
+        days = conn.scalars(
+            text("SELECT DISTINCT day FROM daily_bar WHERE source=:src ORDER BY day"),
+            dict(src=SOURCE),
+        ).all()
+        covered = set(
+            conn.scalars(
+                text(
+                    "SELECT valid_from FROM membership_snapshot WHERE source=:src AND index_code='KSE-100' AND verified AND valid_from=valid_through"
+                ),
+                dict(src=SOURCE),
+            )
+        )
+    if len(days) < 11:
+        raise ValueError("Too few trading sessions")
+    for day in days[5:-5:5]:
+        if day not in covered:
+            time.sleep(1.1)
+            store_roster(engine, pypsx.get_index_members("KSE100", date=str(day)), day)
+    with engine.connect() as conn:
+        missing = conn.scalars(
+            text("""SELECT DISTINCT m.symbol FROM membership m
+          JOIN membership_snapshot s ON m.snapshot=s.id WHERE s.source=:src
+          AND NOT EXISTS (SELECT 1 FROM daily_bar b WHERE b.symbol=m.symbol AND b.source=:src)
+          ORDER BY m.symbol"""),
+            dict(src=SOURCE),
+        ).all()
+    import_prices(engine, missing, days[0], days[-1])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--private-storage-approved", required=True, action="store_true")
     parser.add_argument("--incremental", action="store_true")
-    run(incremental=parser.parse_args().incremental)
+    parser.add_argument("--historical-rosters", action="store_true")
+    args = parser.parse_args()
+    if args.historical_rosters:
+        backfill()
+    else:
+        run(incremental=args.incremental)

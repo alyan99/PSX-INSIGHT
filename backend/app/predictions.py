@@ -77,3 +77,16 @@ def predictions(
             )
     except (SQLAlchemyError, ValueError):
         raise HTTPException(503, "Predictions unavailable") from None
+
+
+@router.get("/performance")
+def performance_report(request: Request):
+    from app.performance import performance
+
+    try:
+        with request.app.state.engine.connect().execution_options(
+            isolation_level="REPEATABLE READ"
+        ) as conn:
+            return performance(conn)
+    except (SQLAlchemyError, ValueError, OSError):
+        raise HTTPException(503, "Performance report unavailable") from None
