@@ -23,7 +23,7 @@ jobs:
           POSTGRES_DB: insights
           POSTGRES_PASSWORD: ci-ephemeral-only
         ports: ['55432:5432']
-        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+        options: --health-cmd "pg_isready -U insights -d insights" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -47,7 +47,7 @@ jobs:
           alembic upgrade head
           python -m app.ingest
           ruff check .
-          pytest -q
+          python -m pytest -q
           python -m app.jobs retrain
           python -m app.jobs mature
           python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/demo-api.log" 2>&1 &
