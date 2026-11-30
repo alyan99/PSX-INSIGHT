@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, Request
@@ -13,7 +14,11 @@ def inventory(request: Request):
     try:
         with request.app.state.engine.connect() as conn:
             return status(conn)
-    except (SQLAlchemyError, ValueError):
+    except (SQLAlchemyError, ValueError) as exc:
+        cause = getattr(exc, "orig", exc)
+        logging.getLogger("uvicorn.error").warning(
+            "Inventory query failed: %s SQLSTATE=%s", type(cause).__name__, getattr(cause, "sqlstate", None)
+        )
         raise HTTPException(503, "Inventory unavailable") from None
 
 

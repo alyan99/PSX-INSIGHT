@@ -3,9 +3,16 @@ export const dynamic = "force-dynamic";
 async function inventory() {
   try {
     const response = await fetch(new URL("/api/data/status",process.env.API_ORIGIN ?? "http://127.0.0.1:8000"), {cache:"no-store", signal:AbortSignal.timeout(4500)});
-    const data = response.ok ? await response.json() : null;
+    if (!response.ok) {
+      console.error("Inventory API returned HTTP", response.status);
+      return null;
+    }
+    const data = await response.json();
     return data?.mode === (process.env.DATA_MODE ?? "demo") ? data : null;
-  } catch {return null;}
+  } catch (error) {
+    console.error("Inventory request failed", error instanceof Error ? error.name : "UnknownError");
+    return null;
+  }
 }
 export default async function Inventory({searchParams}:{searchParams:Promise<{quote?:string}>}) {
   const data = await inventory();
