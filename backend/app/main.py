@@ -10,10 +10,12 @@ from app.data_api import router
 from app.database import Settings, make_engine
 from app.predictions import router as predictions_router
 from app.screening import router as screening_router
+from app.security import protect
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    app.state.windows = {}
     app.state.engine = make_engine()
     try:
         yield
@@ -22,6 +24,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="PSX Investment Insights", lifespan=lifespan)
+app.middleware("http")(protect)
 app.include_router(router)
 app.include_router(screening_router)
 app.include_router(predictions_router)

@@ -92,6 +92,8 @@ def import_prices(engine, symbols, start, day, incremental=False):
         )
         if frame.empty:
             raise ValueError("Empty price response")
+        if incremental and not set(batch).issubset(set(frame["symbol"])):
+            raise ValueError("Incomplete provider batch")
         rows = [normalize(record) for record in frame.to_dict("records")]
         with engine.begin() as conn:
             conn.execute(text("SELECT pg_advisory_xact_lock(7052202)"))

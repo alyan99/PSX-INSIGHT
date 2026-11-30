@@ -1,0 +1,66 @@
+name: Project checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      DATA_MODE: demo
+      POSTGRES_PASSWORD: ci-ephemeral-only
+      PSX_TEST_POSTGRES: '1'
+      NEXT_TELEMETRY_DISABLED: '1'
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: insights
+          POSTGRES_DB: insights
+          POSTGRES_PASSWORD: ci-ephemeral-only
+        ports: ['55432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Scan tracked files
+        run: python scripts/check_secrets.py
+      - name: Install and audit Python dependencies
+        run: |
+          python -m pip install -r backend/requirements.txt
+          python -m pip check
+          python -m venv "$RUNNER_TEMP/audit"
+          "$RUNNER_TEMP/audit/bin/pip" install pip-audit
+          "$RUNNER_TEMP/audit/bin/pip-audit" --disable-pip --no-deps -r backend/requirements.txt
+      - name: Exercise database and API
+        working-directory: backend
+        run: |
+          alembic upgrade head
+          python -m app.ingest
+          ruff check .
+          pytest -q
+          python -m app.jobs retrain
+          python -m app.jobs mature
+          python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/demo-api.log" 2>&1 &
+          for attempt in {1..30}; do curl -fsS http://127.0.0.1:8000/health/ready && exit 0; sleep 1; done
+          exit 1
+      - name: Exercise dashboard
+        working-directory: frontend
+        run: |
+          npm ci
+          npm audit --audit-level=high
+          npm run lint
+          npm test
+          npm run build
+          python ../scripts/check_secrets.py
+          npx playwright install --with-deps msedge
+          npm run e2e
