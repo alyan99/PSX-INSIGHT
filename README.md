@@ -74,3 +74,5 @@ A migrated database produces HTTP 200 with status ready. A connection failure or
 [Phases 1–6 audit and private daily importer instructions](docs/phases/01-06-audit.md)
 
 [Phase 7 performance tracker and historical replay](docs/phases/07-backtesting.md)
+
+[Phase 8 dashboard guide and interface verification](docs/phases/08-interface.md)

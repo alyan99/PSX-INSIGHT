@@ -47,7 +47,7 @@ export default function ScreenForm(){
     }catch(e){setError(e instanceof Error ? e.message : "Screening unavailable.");}
     finally{setBusy(false);}
   }
-  return <><form hidden={!!detail} className="screen-form" method="post" onSubmit={submit} onChange={()=>{setResult(null);setError("");}}>
+  return <><form aria-busy={busy} hidden={!!detail} className="screen-form" method="post" onSubmit={submit} onChange={()=>{setResult(null);setError("");}}>
     <fieldset disabled={busy}><legend>Investment preferences</legend>
       <div className="fields">
       <label>Budget (PKR)<input type="number" name="budget" required min="0.01" max="1000000000" step="0.01" placeholder="10,000"/></label>
@@ -61,6 +61,7 @@ export default function ScreenForm(){
       {custom && <div className="fields">{charges.map(([name,label,value])=><label key={name}>{label}<input name={name} type="number" required min="0" max={name.endsWith("pct")?"10":"1000000"} step={name.endsWith("pct")?"0.0001":"0.01"} defaultValue={value}/></label>)}</div>}
       <button type="submit">{busy?"Checking…":"Find affordable companies"}</button>
     </fieldset></form>
+    {busy && <p role="status">Checking eligible companies…</p>}
     {error && <p role="alert">{error}</p>}
     {result && <section id="results">{detail && <><a href="#results">Back to all alternatives</a><h2>{detail.name} · {detail.symbol}</h2></>}<h2 hidden={!!detail} role="status">{result.reason && !result.candidates.length && !result.reason.startsWith("Minimum order exceeds budget") ? "No verified matches for this screen" : `${result.candidates.length} affordable ${result.candidates.length===1 ? "alternative" : "alternatives"}`}</h2>
     <p>{result.index} · Research session {result.session_day ?? result.as_of.slice(0,10)} · {result.timeframe}</p>

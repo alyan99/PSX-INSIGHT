@@ -1,4 +1,4 @@
-import Link from "next/link";
+
 export const dynamic = "force-dynamic";
 async function inventory() {
   try {
@@ -11,9 +11,9 @@ export default async function Inventory({searchParams}:{searchParams:Promise<{qu
   const data = await inventory();
   const requested = data?.mode==="private" && (await searchParams).quote==="OGDC";
   const quote = requested ? await fetch(new URL("/api/data/quote/OGDC",process.env.API_ORIGIN),{cache:"no-store",signal:AbortSignal.timeout(15000)}).then(r=>r.ok?r.json():null).catch(()=>null) : null;
-  return <main><header>PSX Investment Insights</header><article>
-    <Link href="/">Research workspace</Link><h1>Data inventory</h1>
-    {data ? <><p className="notice">{data.mode==="demo" ? "Demo Data — Not Real Market Prices." : "Private research database"}</p>
+  return <article>
+    <h1>Data inventory</h1>
+    {data ? <>
     {data.mode==="private" && <section><h2>Latest OGDC quote</h2><a href="/inventory?quote=OGDC">Fetch latest quote</a>
     {requested && <p>{quote ? `PKR ${quote.price} · ${new Date(quote.timestamp).toLocaleString("en-GB",{timeZone:"Asia/Karachi"})} Pakistan time · ${quote.market_state}` : "Provider quote unavailable."}</p>}</section>}
     <section><h2>Daily observations</h2><dl>
@@ -21,7 +21,9 @@ export default async function Inventory({searchParams}:{searchParams:Promise<{qu
     <div><dt>Companies</dt><dd>{data.companies}</dd></div>
     <div><dt>Price bars</dt><dd>{data.bars}</dd></div>
     <div><dt>Trading dates</dt><dd>{data.first_day ?? "Unavailable"} — {data.last_day ?? "Unavailable"}</dd></div>
+    <div><dt>Latest stored session</dt><dd>{data.last_day ?? "No sessions imported"}</dd></div>
+    <div><dt>Last import finished (Pakistan time)</dt><dd>{data.last_attempt?.finished_at ? new Date(data.last_attempt.finished_at).toLocaleString("en-GB",{timeZone:"Asia/Karachi"}) : "Unavailable"}</dd></div>
     <div><dt>Last import</dt><dd>{data.last_attempt?.outcome ?? "No imports"}</dd></div>
     <div><dt>News</dt><dd>{data.news}</dd></div></dl></section></> : <p>Inventory unavailable. Check the API and database connection.</p>}
-  </article></main>;
+  </article>;
 }

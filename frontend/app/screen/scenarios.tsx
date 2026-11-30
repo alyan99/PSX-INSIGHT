@@ -24,7 +24,7 @@ export function PriceHistory({history,symbol}:{history:Point[];symbol:string}){
 export function ScenarioTable({data,shares}:{data:Scenarios;shares:number}){
   return <div className="scenario"><h3>Hypothetical sale of {shares.toLocaleString()} shares</h3>
     {data.cases.length ? <><p>Based on {data.windows} overlapping historical windows. Downside, base and upside use the 10th, 50th and 90th percentiles. Losses can exceed the downside example.</p>
-    <div className="table-scroll"><table><caption>Entry and exit fees included · PKR</caption><thead><tr>
+    <div className="table-scroll" tabIndex={0} role="region" aria-label="Fee-adjusted sale scenarios"><table><caption>Entry and exit fees included · PKR</caption><thead><tr>
     <th>Case</th><th>Exit price</th><th>Exit fees</th><th>Profit / loss</th><th>Net return</th>
     </tr></thead><tbody>{data.cases.map(c=><tr key={c.label}><th scope="row">{c.label}</th>
     <td>{cash(c.exit_price)}</td><td>{cash(c.exit_fees)}</td><td>{cash(c.profit_loss)}</td><td>{(100*Number(c.net_return)).toFixed(2)}%</td>

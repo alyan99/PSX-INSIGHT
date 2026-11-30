@@ -31,3 +31,38 @@ article a {text-decoration:underline;text-underline-offset:.2rem}
 .scenario table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .scenario th,.scenario td {padding:.4rem;text-align:right;border-bottom:1px solid #789988}
 .scenario th:first-child {text-align:left}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+body{margin:0;line-height:1.5}
+.masthead{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.6rem 1.5rem;padding:1rem max(1rem,calc((100vw - 60rem)/2));background:#103e32}
+.brand{font-size:1.25rem;letter-spacing:-.035em}
+.theme{display:flex;align-items:center;gap:.5rem;font-size:.88rem}
+.theme select{background:#153f33;color:white;border:1px solid #a8cbbd;border-radius:.35rem;padding:.35rem}
+.masthead nav{display:flex;flex-wrap:wrap;gap:.25rem .65rem}
+.masthead nav a{padding:.45rem .15rem;color:white}
+nav [aria-current=page]{text-decoration:underline;text-underline-offset:.4rem;text-decoration-thickness:2px}
+.environment{color:#c2ead9;font-size:.85rem}
+.skip{position:absolute;left:1rem;top:-10rem;background:white;color:#133c2c;padding:.7rem;z-index:10}
+.skip:focus{top:.3rem}
+:focus-visible{outline:3px solid light-dark(#135bc3,#ffd36c);outline-offset:3px}
+.masthead :focus-visible{outline-color:#ffd36c}
+article{margin:clamp(1.5rem,5vw,4rem) auto;min-width:0}
+section{background:light-dark(#fff,#15231d);margin-top:2rem}
+article p{margin-block:.7rem}
+h1{font-size:clamp(2rem,5.4vw,4rem);overflow-wrap:anywhere}
+fieldset{min-inline-size:0}
+input,select,button,summary{min-height:2rem}
+input[type=checkbox]{min-height:0}
+dd{text-align:right;overflow-wrap:anywhere}
+.table-scroll{max-width:100%;overscroll-behavior-inline:contain}
+.table-scroll table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.table-scroll td,.table-scroll th{padding:.5rem;border-bottom:1px solid #789988}
+.table-scroll caption{text-align:left;font-weight:600}
+@media(max-width:42rem){
+  article{padding-inline:1rem}
+  section,.alternative{padding:.85rem}
+  .masthead{gap:.55rem}
+  .masthead nav,.environment{grid-column:1/-1}
+  dl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .table-scroll table{min-width:32rem}
+}
