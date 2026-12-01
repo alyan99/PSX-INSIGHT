@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL, create_engine, event
+from sqlalchemy.engine import make_url
 
 
 class Settings(BaseSettings):
@@ -33,7 +34,10 @@ def make_engine():
         port=settings.postgres_port,
         database=settings.postgres_db,
     )
-    neon_pool = settings.postgres_host.endswith(".neon.tech") and settings.postgres_host.split(".")[0].endswith("-pooler")
+    if connection_uri := os.getenv("PSX_DATABASE_URL"):
+        url = make_url(connection_uri.strip()).set(drivername="postgresql+psycopg")
+    host = url.host or ""
+    neon_pool = host.endswith(".neon.tech") and host.split(".")[0].endswith("-pooler")
     engine = create_engine(
         url,
         connect_args={
