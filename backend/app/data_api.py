@@ -16,8 +16,15 @@ def inventory(request: Request):
             return status(conn)
     except (SQLAlchemyError, ValueError) as exc:
         cause = getattr(exc, "orig", exc)
+        message = str(cause).lower()
+        reason = next((label for label in (
+            "password authentication failed", "could not translate host name",
+            "name or service not known", "connection refused", "timeout",
+            "does not exist", "unsupported startup parameter", "insecure connection",
+            "endpoint id is not specified", "invalid port", "certificate verify failed",
+        ) if label in message), "unclassified")
         logging.getLogger("uvicorn.error").warning(
-            "Inventory query failed: %s SQLSTATE=%s", type(cause).__name__, getattr(cause, "sqlstate", None)
+            "Inventory query failed: %s SQLSTATE=%s reason=%s", type(cause).__name__, getattr(cause, "sqlstate", None), reason
         )
         raise HTTPException(503, "Inventory unavailable") from None
 
